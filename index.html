@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Korttipelit — Juomapelit</title>
+<meta name="claude:search" content="Korttipelit on suomenkielinen aloitussivu kolmelle korttijuomapelille. Siitä pääsee avaamaan Kuninkaan maljan (Kings Cup), Ravit (hevoskisa korteilla) ja Pöytähaasteen (kysymykset ja istualtaan tehtävät). Jokaisella pelikortilla on kuvaus, pelaajamäärä ja avausnappi. Sopii opiskelijoiden kotibileisiin.">
+<style>
+  :root{
+    --bg1:#0e0a1e; --bg2:#1d1436; --gold:#e8c468; --gold2:#f5d98b; --muted:#b9a9d6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(ellipse at top,var(--bg2),var(--bg1) 70%);
+    color:#fff; min-height:100dvh; display:flex; flex-direction:column; align-items:center;
+    padding:34px 18px 40px;
+  }
+  .hero{text-align:center; margin-bottom:28px;}
+  h1{font-size:clamp(30px,8vw,46px); font-weight:800; letter-spacing:1px;
+    background:linear-gradient(180deg,var(--gold2),var(--gold)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .hero p{color:var(--muted); font-size:14px; margin-top:8px;}
+
+  .grid{display:flex; flex-direction:column; gap:16px; width:min(460px,94vw);}
+  .game{
+    display:flex; align-items:center; gap:16px; text-decoration:none; color:inherit;
+    background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); border-left:5px solid var(--ac,#e8c468);
+    border-radius:18px; padding:18px 18px; transition:transform .12s, background .2s, box-shadow .2s;
+  }
+  .game:hover{background:rgba(255,255,255,.09); transform:translateY(-3px); box-shadow:0 12px 30px rgba(0,0,0,.4);}
+  .game:active{transform:translateY(0);}
+  .emoji{font-size:44px; flex:none; width:62px; height:62px; display:flex; align-items:center; justify-content:center;
+    background:rgba(0,0,0,.3); border-radius:16px;}
+  .info{flex:1; min-width:0;}
+  .info h2{font-size:19px; font-weight:800; margin-bottom:3px;}
+  .info p{font-size:13px; color:var(--muted); line-height:1.4;}
+  .meta{font-size:11px; color:var(--ac,#e8c468); font-weight:700; text-transform:uppercase; letter-spacing:.5px; margin-top:6px;}
+  .arrow{font-size:24px; color:var(--muted); flex:none;}
+
+  .g1{--ac:#e8c468;} .g2{--ac:#5fd39a;} .g3{--ac:#4cc9f0;}
+
+  .foot{margin-top:30px; font-size:11px; color:var(--muted); text-align:center; line-height:1.6;}
+</style>
+</head>
+<body>
+  <div class="hero">
+    <h1>🃏 Korttipelit</h1>
+    <p>Valitse peli — hyvää seuraa ja fiksua juhlimista 🍻</p>
+  </div>
+
+  <div class="grid">
+    <a class="game g1" href="kuningas.html">
+      <div class="emoji">👑</div>
+      <div class="info">
+        <h2>Kuninkaan malja</h2>
+        <p>Klassinen Kings Cup. Nosta kortti — jokaisella arvolla on oma sääntö.</p>
+        <div class="meta">3+ pelaajaa · koko pakka</div>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+
+    <a class="game g2" href="ravit.html">
+      <div class="emoji">🐎</div>
+      <div class="info">
+        <h2>Ravit</h2>
+        <p>Hevoskisa korteilla. Lyö vetoa maasta — häviäjät juovat panoksensa.</p>
+        <div class="meta">2–4 joukkuetta · vedonlyönti</div>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+
+    <a class="game g3" href="poyta.html">
+      <div class="emoji">🪑</div>
+      <div class="info">
+        <h2>Pöytähaaste</h2>
+        <p>Istualtaan pelattava: nosta kysymys tai pieni tehtävä. Et halua? Siemaus.</p>
+        <div class="meta">2+ pelaajaa · kysymykset & tehtävät</div>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+  </div>
+
+  <p class="foot">Pelaa vastuullisesti. Pidä huolta kavereistasi. 🧃<br>Pelit toimivat myös puhelimella.</p>
+</body>
+</html>

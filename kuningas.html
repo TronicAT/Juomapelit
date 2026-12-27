@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kuninkaan malja — Korttijuomapeli</title>
+<meta name="claude:search" content="Kuninkaan malja on suomenkielinen korttijuomapeli (Kings Cup). Pelaaja nostaa napista kortin pakasta, ja jokaisella arvolla on oma sääntö tai tehtävä. Mukana kuninkaiden laskuri keskusmaljaa varten, jäljellä olevien korttien määrä ja sekoitusnappi. Toimii puhelimella ja selaimessa.">
+<style>
+  :root{
+    --bg1:#1a0b2e; --bg2:#2d1b4e; --gold:#e8c468; --gold2:#f5d98b;
+    --red:#d6336c; --card:#fdfcf7; --ink:#1a1420; --muted:#b9a9d6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(ellipse at top,var(--bg2),var(--bg1) 70%);
+    color:#fff; min-height:100dvh; display:flex; flex-direction:column;
+    align-items:center; padding:18px 16px 28px; overflow-x:hidden;
+  }
+  h1{
+    font-size:clamp(22px,6vw,34px); text-align:center; letter-spacing:.5px;
+    background:linear-gradient(180deg,var(--gold2),var(--gold)); -webkit-background-clip:text;
+    background-clip:text; color:transparent; font-weight:800; margin-top:4px;
+  }
+  .sub{color:var(--muted); font-size:13px; text-align:center; margin:4px 0 16px;}
+
+  .stats{display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap; justify-content:center;}
+  .stat{
+    background:rgba(255,255,255,.06); border:1px solid rgba(232,196,104,.25);
+    padding:8px 14px; border-radius:12px; text-align:center; min-width:92px;
+  }
+  .stat b{display:block; font-size:22px; color:var(--gold2); line-height:1.1;}
+  .stat span{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px;}
+
+  /* Card */
+  .stage{perspective:1200px; width:min(300px,82vw); aspect-ratio:3/4.3; margin-bottom:8px;}
+  .card{
+    position:relative; width:100%; height:100%; cursor:pointer;
+    transform-style:preserve-3d; transition:transform .55s cubic-bezier(.4,.1,.2,1);
+  }
+  .card.flipped{transform:rotateY(180deg);}
+  .face{
+    position:absolute; inset:0; backface-visibility:hidden; border-radius:18px;
+    box-shadow:0 18px 40px rgba(0,0,0,.45); overflow:hidden;
+  }
+  /* back */
+  .back{
+    background:
+      repeating-linear-gradient(45deg,#4a2f7a 0 10px,#3a2463 10px 20px);
+    border:3px solid var(--gold); display:flex; align-items:center; justify-content:center;
+  }
+  .back .crest{
+    width:70%; aspect-ratio:1; border-radius:50%;
+    border:3px solid var(--gold); display:flex; align-items:center; justify-content:center;
+    font-size:60px; background:rgba(26,11,46,.55);
+  }
+  .back .tap{position:absolute; bottom:18px; width:100%; text-align:center; color:var(--gold2); font-size:13px; letter-spacing:1px; animation:pulse 1.6s infinite;}
+  @keyframes pulse{0%,100%{opacity:.4}50%{opacity:1}}
+
+  /* front */
+  .front{
+    background:var(--card); color:var(--ink); transform:rotateY(180deg);
+    border:3px solid #e6ddc4; display:flex; flex-direction:column;
+    padding:14px;
+  }
+  .corner{position:absolute; font-weight:800; line-height:.9; text-align:center;}
+  .corner .r{font-size:26px;}
+  .corner .s{font-size:22px;}
+  .corner.tl{top:10px; left:12px;}
+  .corner.br{bottom:10px; right:12px; transform:rotate(180deg);}
+  .mid{flex:1; display:flex; align-items:center; justify-content:center; font-size:68px;}
+  .ruleTitle{text-align:center; font-weight:800; font-size:17px; margin-top:2px;}
+  .ruleText{text-align:center; font-size:13px; color:#43384f; line-height:1.35; padding:4px 6px 2px;}
+  .red{color:var(--red);} .blk{color:#1a1420;}
+
+  .empty{
+    position:absolute; inset:0; border-radius:18px; border:2px dashed rgba(232,196,104,.4);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    color:var(--muted); text-align:center; padding:20px; gap:8px;
+  }
+  .empty b{color:var(--gold2); font-size:18px;}
+
+  .controls{display:flex; gap:12px; margin-top:16px; flex-wrap:wrap; justify-content:center;}
+  button{
+    font:inherit; font-weight:700; border:none; border-radius:14px; padding:14px 22px;
+    cursor:pointer; transition:transform .1s, filter .2s; color:#1a0b2e;
+  }
+  button:active{transform:translateY(2px);}
+  .primary{background:linear-gradient(180deg,var(--gold2),var(--gold)); box-shadow:0 6px 16px rgba(232,196,104,.3);}
+  .ghost{background:rgba(255,255,255,.08); color:#fff; border:1px solid rgba(255,255,255,.18);}
+  button:disabled{opacity:.4; cursor:not-allowed;}
+
+  .log{margin-top:18px; width:min(340px,90vw); max-height:120px; overflow:auto;}
+  .log h3{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; text-align:center;}
+  .log .row{font-size:12px; color:#cbb; padding:3px 0; border-bottom:1px solid rgba(255,255,255,.06); display:flex; justify-content:space-between; gap:10px;}
+  .log .row span:first-child{color:var(--gold2); font-weight:700;}
+  .foot{margin-top:18px; font-size:11px; color:var(--muted); text-align:center; line-height:1.5;}
+  .back{position:fixed; top:12px; left:12px; color:var(--gold2); text-decoration:none; font-size:13px; font-weight:700; background:rgba(0,0,0,.35); padding:8px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.15); z-index:20;}
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← Pelit</a>
+  <h1>👑 Kuninkaan malja</h1>
+  <p class="sub">Nosta kortti — tee mitä sääntö käskee. Juo vastuullisesti 🍻</p>
+
+  <div class="stats">
+    <div class="stat"><b id="remaining">52</b><span>Korttia jäljellä</span></div>
+    <div class="stat"><b id="kings">0/4</b><span>Kuningasta</span></div>
+  </div>
+
+  <div class="stage">
+    <div class="card" id="card">
+      <div class="face back">
+        <div class="crest">👑</div>
+        <div class="tap">NAPAUTA</div>
+      </div>
+      <div class="face front" id="front"></div>
+    </div>
+    <div class="empty" id="empty" style="display:none">
+      <b>Pakka on tyhjä!</b>
+      <div>Kaikki 52 korttia nostettu.<br>Sekoita pakka uudestaan.</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="primary" id="drawBtn">Nosta kortti</button>
+    <button class="ghost" id="shuffleBtn">↻ Sekoita</button>
+  </div>
+
+  <div class="log">
+    <h3>Viimeisimmät</h3>
+    <div id="logRows"></div>
+  </div>
+
+  <p class="foot">
+    Vinkki: sopikaa alussa, mitä “keskusmalja” sisältää.<br>
+    Neljäs kuningas juo maljan — valitkaa viisaasti. 🥤
+  </p>
+
+<script type="module">
+  const SUITS = [
+    {s:'♠', c:'blk'}, {s:'♥', c:'red'}, {s:'♦', c:'red'}, {s:'♣', c:'blk'}
+  ];
+  const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+
+  // Säännöt per arvo (Kings Cup -klassikko, suomeksi)
+  const RULES = {
+    'A':{t:'Vesiputous', d:'Kaikki aloittavat juomisen yhtä aikaa. Kukaan ei saa lopettaa ennen kuin kortin nostaja lopettaa — ja vieressä oleva vasta kun edellinen lopettaa.'},
+    '2':{t:'Sinä', d:'Valitse yksi pelaaja, joka ottaa huikan.'},
+    '3':{t:'Minä', d:'Nostaja itse ottaa huikan.'},
+    '4':{t:'Lattia', d:'Kaikki koskettavat lattiaa. Viimeinen juo!'},
+    '5':{t:'Pojat', d:'Kaikki pojat ottavat huikan.'},
+    '6':{t:'Tytöt', d:'Kaikki tytöt ottavat huikan.'},
+    '7':{t:'Taivas', d:'Kaikki nostavat käden ylös. Viimeinen juo!'},
+    '8':{t:'Juomapari', d:'Valitse pari. Aina kun sinä juot, myös parisi juo — pelin loppuun asti.'},
+    '9':{t:'Riimi', d:'Sano sana. Kiertäkää vuoron perään riimittelevä sana. Joka töpeksii, juo.'},
+    '10':{t:'Kategoria', d:'Nostaja valitsee kategorian (esim. autom merkit). Kiertäkää esimerkkejä — joka jää jumiin, juo.'},
+    'J':{t:'Sääntö', d:'Keksi uusi sääntö, joka on voimassa loppupelin (esim. ei etunimiä). Sääntöä rikkova juo.'},
+    'Q':{t:'Kysymysmestari', d:'Olet kysymysmestari. Kuka tahansa vastaa kysymykseesi → se vastaaja juo. Voimassa seuraavaan Q:hun.'},
+    'K':{t:'Kuninkaan malja', d:'Kaada tilkka juomaasi keskusmaljaan. 1.–3. kuningas: kaada. 4. kuningas: juo koko malja! 👑'}
+  };
+
+  const START = {deck:null, drawn:[], kings:0, log:[]};
+  let state;
+
+  const $ = id => document.getElementById(id);
+  const cardEl = $('card'), frontEl = $('front');
+
+  function freshDeck(){
+    const d = [];
+    for(const su of SUITS) for(let i=0;i<RANKS.length;i++) d.push({r:RANKS[i], ...su});
+    // Fisher–Yates
+    for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]];}
+    return d;
+  }
+
+  function start(data){
+    state = (data && data.deck) ? data : {deck:freshDeck(), drawn:[], kings:0, log:[]};
+    cardEl.classList.remove('flipped');
+    render();
+  }
+
+  function render(){
+    $('remaining').textContent = state.deck.length;
+    $('kings').textContent = state.kings + '/4';
+    $('drawBtn').disabled = state.deck.length === 0;
+    $('empty').style.display = state.deck.length === 0 ? 'flex' : 'none';
+    cardEl.style.display = state.deck.length === 0 ? 'none' : 'block';
+    const rows = state.log.slice(-6).reverse()
+      .map(l=>`<div class="row"><span>${l.card}</span><span>${l.rule}</span></div>`).join('');
+    $('logRows').innerHTML = rows || '<div class="row" style="color:#8a7aa5">Ei vielä nostoja…</div>';
+  }
+
+  function paintFront(card){
+    const rule = RULES[card.r];
+    frontEl.innerHTML = `
+      <div class="corner tl ${card.c}"><div class="r">${card.r}</div><div class="s">${card.s}</div></div>
+      <div class="corner br ${card.c}"><div class="r">${card.r}</div><div class="s">${card.s}</div></div>
+      <div class="mid ${card.c}">${card.s}</div>
+      <div class="ruleTitle ${card.c}">${rule.t}</div>
+      <div class="ruleText">${rule.d}</div>`;
+  }
+
+  let busy = false;
+  function draw(){
+    if(busy || state.deck.length === 0) return;
+    busy = true;
+    const reveal = ()=>{
+      const card = state.deck.pop();
+      if(card.r === 'K') state.kings++;
+      state.log.push({card: card.r + card.s, rule: RULES[card.r].t});
+      paintFront(card);
+      cardEl.classList.add('flipped');   // paljasta kortti — jää näkyviin
+      render();
+      save();
+      setTimeout(()=>{ busy = false; }, 560);
+    };
+    if(cardEl.classList.contains('flipped')){
+      // edellinen kortti vielä näkyvissä: käännä pakan selkä esiin ja nosta uusi
+      cardEl.classList.remove('flipped');
+      setTimeout(reveal, 420);
+    } else {
+      reveal();
+    }
+  }
+
+  function shuffle(){
+    if(state.deck.length < 52 && !confirmReset()) {}
+    state = {deck:freshDeck(), drawn:[], kings:0, log:[]};
+    cardEl.classList.remove('flipped');
+    render(); save();
+  }
+  // No native confirm() in sandbox — just reshuffle directly.
+  function confirmReset(){ return true; }
+
+  cardEl.addEventListener('click', draw);
+  $('drawBtn').addEventListener('click', draw);
+  $('shuffleBtn').addEventListener('click', shuffle);
+
+  // Persist game across republish / reload
+  const hot = self.claude?.hot;
+  function save(){ hot?.snapshot(()=> state); }
+  if(hot?.ready){ hot.ready(d => start(d && d.deck ? d : {})); }
+  else { start({}); }
+</script>
+</body>
+</html>

@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ravit — Korttijuomapeli</title>
+<meta name="claude:search" content="Ravit on suomenkielinen korttijuomapeli (hevoskisa / Kentucky Derby). Enintään 4 joukkuetta, kukin valitsee oman hevosen eli maan (pata, hertta, ruutu, risti). Jos joukkueita on 3 tai vähemmän, valitsemattomien maiden kortit poistetaan pakasta eivätkä ne hevoset kilpaile. Hevoset lähtevät ruudusta 0, pakasta nostetaan kortteja ja osuvan maan hevonen etenee. Radan varrella on 7-10 ratakorttia, jotka avautuvat kun kaikki kisassa olevat hevoset ovat ohittaneet ne ja perännyttävät osuvan maan hevosta. Ensimmäinen maaliin voittaa. Joukkueet lyövät vetoa panoksella ja häviäjät juovat panoksensa verran.">
+<style>
+  :root{
+    --bg1:#0b1f16; --bg2:#123524; --felt:#0f3d2a; --gold:#e8c468; --gold2:#f5d98b;
+    --red:#d6336c; --card:#fdfcf7; --ink:#1a1420; --muted:#9fc7b0; --line:rgba(232,196,104,.25);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(ellipse at top,var(--bg2),var(--bg1) 70%);
+    color:#fff; min-height:100dvh; padding:16px 14px 30px; overflow-x:hidden;
+  }
+  .wrap{max-width:560px; margin:0 auto;}
+  h1{
+    font-size:clamp(24px,7vw,38px); text-align:center; letter-spacing:1px; font-weight:800;
+    background:linear-gradient(180deg,var(--gold2),var(--gold)); -webkit-background-clip:text;
+    background-clip:text; color:transparent;
+  }
+  .sub{color:var(--muted); font-size:13px; text-align:center; margin:4px 0 16px; line-height:1.5;}
+  .red{color:var(--red);} .blk{color:#efe9f5;}
+
+  .panel{background:rgba(255,255,255,.05); border:1px solid var(--line); border-radius:16px; padding:16px; margin-bottom:14px;}
+  .panel h2{font-size:14px; color:var(--gold2); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px;}
+  .hint{font-size:12px; color:var(--muted); margin-bottom:12px; line-height:1.45;}
+
+  label{font-size:12px; color:var(--muted); display:block; margin-bottom:5px; text-transform:uppercase; letter-spacing:.5px;}
+  input{font:inherit; width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--line);
+    background:rgba(0,0,0,.25); color:#fff;}
+  input:focus{outline:2px solid var(--gold);}
+
+  .suitpick{display:flex; gap:8px; margin:2px 0 6px;}
+  .suitBtn{flex:1; font-size:26px; padding:10px 0; border-radius:10px; border:2px solid var(--line);
+    background:rgba(0,0,0,.2); cursor:pointer; transition:.15s;}
+  .suitBtn.sel{border-color:var(--gold); background:rgba(232,196,104,.15); transform:translateY(-2px);}
+  .suitBtn.taken{opacity:.3; cursor:not-allowed; filter:grayscale(.6);}
+
+  .row2{display:flex; gap:10px;}
+  .row2 > div{flex:1;}
+
+  button{font:inherit; font-weight:700; border:none; border-radius:12px; padding:13px 18px; cursor:pointer; transition:transform .1s,filter .2s;}
+  button:active{transform:translateY(2px);}
+  .primary{background:linear-gradient(180deg,var(--gold2),var(--gold)); color:#13241b; box-shadow:0 6px 16px rgba(232,196,104,.3); width:100%; font-size:16px; padding:15px;}
+  .ghost{background:rgba(255,255,255,.08); color:#fff; border:1px solid rgba(255,255,255,.18);}
+  .mini{padding:9px 14px; font-size:13px;}
+  button:disabled{opacity:.4; cursor:not-allowed;}
+
+  .betlist{list-style:none; margin-top:10px; display:flex; flex-direction:column; gap:6px;}
+  .betlist li{display:flex; align-items:center; gap:8px; background:rgba(0,0,0,.2); padding:8px 10px; border-radius:10px; font-size:14px;}
+  .betlist .nm{flex:1; font-weight:600;}
+  .betlist .su{font-size:20px;}
+  .betlist .sp{color:var(--gold2); font-weight:700;}
+  .betlist .x{background:none; color:#e38; font-size:18px; padding:0 4px; line-height:1;}
+
+  .seg{display:flex; gap:6px;}
+  .seg button{flex:1; padding:10px 0; border-radius:10px; border:2px solid var(--line); background:rgba(0,0,0,.2); color:#fff; font-weight:700;}
+  .seg button.sel{border-color:var(--gold); background:rgba(232,196,104,.15); color:var(--gold2);}
+
+  /* RACE */
+  .track{background:
+      linear-gradient(90deg,rgba(0,0,0,.25),rgba(0,0,0,0) 6%,rgba(0,0,0,0) 94%,rgba(0,0,0,.25)),
+      repeating-linear-gradient(90deg,var(--felt) 0 24px,#0d3524 24px 48px);
+    border:2px solid var(--line); border-radius:16px; padding:14px 4px; margin-bottom:12px;}
+  .furlongRail{position:relative; height:54px; margin:0 20px 6px;}
+  .furlong{position:absolute; top:0; transform:translateX(-50%);
+    width:38px; height:52px; border-radius:7px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-weight:800; font-size:12px; transition:.4s;}
+  .furlong .fb{position:absolute; inset:0; border-radius:7px;
+    background:repeating-linear-gradient(45deg,#4a2f7a 0 6px,#3a2463 6px 12px); border:2px solid var(--gold);
+    display:flex; align-items:center; justify-content:center; font-size:16px; color:var(--gold2);}
+  .furlong.open{background:var(--card); color:var(--ink); border:2px solid #d8cfb4;}
+  .furlong.open .fb{display:none;}
+  .furlong .pos{font-size:9px; color:var(--muted); position:absolute; bottom:-15px; left:50%; transform:translateX(-50%);}
+  .furlong.open .pos{color:var(--muted);}
+  .furlong .suit{font-size:22px;} .furlong .lbl{font-size:8px; letter-spacing:.3px;}
+
+  .lane{display:flex; align-items:center; gap:8px; margin:5px 0;}
+  .lane .who{flex:none; width:62px; display:flex; flex-direction:column; align-items:center; gap:2px;}
+  .lane .tag{width:30px; height:30px; flex:none; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:20px; background:rgba(0,0,0,.3); border:1px solid var(--line);}
+  .lane .nm{font-size:10px; max-width:62px; text-align:center; color:#dff0e6; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .rail{position:relative; flex:1; height:36px; margin:0 20px 0 6px; border-bottom:2px dashed rgba(255,255,255,.12);}
+  .finish{position:absolute; right:-14px; top:50%; transform:translateY(-50%); font-size:18px;}
+  .horse{position:absolute; top:50%; transform:translate(-50%,-50%); transition:left .45s cubic-bezier(.3,.8,.4,1); white-space:nowrap;}
+  .horse .emo{font-size:26px; filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));}
+  .horse .badge{position:absolute; top:-6px; right:-10px; font-size:13px; background:#fff; border-radius:50%; width:17px; height:17px; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 3px rgba(0,0,0,.4);}
+
+  .drawn{display:flex; align-items:center; gap:12px; justify-content:center; margin:10px 0;}
+  .dcard{width:52px; height:72px; border-radius:9px; background:var(--card); display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; font-size:34px; box-shadow:0 6px 14px rgba(0,0,0,.4); border:2px solid #d8cfb4;}
+  .dcard .dr{font-size:22px; font-weight:800;} .dcard .ds{font-size:26px; margin-top:2px;}
+  .dcard.empty{background:repeating-linear-gradient(45deg,#4a2f7a 0 7px,#3a2463 7px 14px); border-color:var(--gold); color:var(--gold2); font-size:20px;}
+  .dtxt{font-size:14px; color:var(--muted);} .dtxt b{color:#fff;}
+
+  .msgs{list-style:none; margin:16px 0 0; max-height:160px; overflow:auto; display:flex; flex-direction:column-reverse;}
+  .msgs li{font-size:12.5px; padding:4px 0; border-bottom:1px solid rgba(255,255,255,.06); color:#cde4d6;}
+
+  .controls{display:flex; gap:10px; margin-top:6px;}
+  .controls .primary{flex:2;} .controls .ghost{flex:1;}
+
+  /* WINNER MODAL */
+  .modal{position:fixed; inset:0; background:rgba(5,15,10,.82); display:none; align-items:center; justify-content:center; padding:20px; z-index:9;}
+  .modal.show{display:flex;}
+  .modalCard{background:linear-gradient(180deg,#153d2a,#0d2a1d); border:2px solid var(--gold); border-radius:20px; padding:24px 20px; max-width:400px; width:100%; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.6);}
+  .modalCard h2{font-size:22px; color:var(--gold2); margin-bottom:4px; letter-spacing:.5px; text-transform:none;}
+  .winSuit{font-size:60px; margin:6px 0;}
+  .results{list-style:none; margin:14px 0; text-align:left; display:flex; flex-direction:column; gap:7px;}
+  .results li{display:flex; align-items:center; gap:8px; padding:9px 12px; border-radius:11px; font-size:14px;}
+  .results li.win{background:rgba(232,196,104,.16); border:1px solid var(--line);}
+  .results li.lose{background:rgba(214,51,108,.15); border:1px solid rgba(214,51,108,.3);}
+  .results .nm{flex:1; font-weight:700;} .results .su{font-size:20px;}
+  .results .verdict{font-size:13px;} .results .win .verdict{color:var(--gold2);} .results .lose .verdict{color:#ff8fb3; font-weight:700;}
+  .hidden{display:none !important;}
+  .back{position:fixed; top:12px; left:12px; color:var(--gold2); text-decoration:none; font-size:13px; font-weight:700; background:rgba(0,0,0,.35); padding:8px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.15); z-index:20;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Pelit</a>
+  <h1>🐎 Ravit</h1>
+  <p class="sub">2–4 joukkuetta, kukin oma hevonen (maa). Jos joukkueita on 3 tai vähemmän,<br>valitsemattomien maiden kortit poistetaan. Häviäjät juovat panoksensa! 🍺</p>
+
+  <!-- ===================== SETUP ===================== -->
+  <section id="setup">
+    <div class="panel">
+      <h2>Radan pituus</h2>
+      <p class="hint">Montako ratakorttia (7–10)? Pidempi = pidempi kisa.</p>
+      <div class="seg" id="trackSeg"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Joukkueet (max 4)</h2>
+      <p class="hint">Kukin joukkue valitsee eri hevosen (maan). Tarvitaan 2–4 joukkuetta.</p>
+      <label>Joukkueen nimi (valinnainen)</label>
+      <input id="betName" placeholder="esim. Liisa tai Pöytä 1" autocomplete="off">
+      <label style="margin-top:12px">Hevonen (maa)</label>
+      <div class="suitpick" id="betSuit"></div>
+      <div class="row2" style="margin-top:6px; align-items:flex-end">
+        <div>
+          <label>Panos (huikat)</label>
+          <input id="betSips" type="number" min="1" max="20" value="2" inputmode="numeric">
+        </div>
+        <div style="flex:none">
+          <button class="ghost mini" id="addBet">+ Lisää</button>
+        </div>
+      </div>
+      <ul class="betlist" id="betList"></ul>
+    </div>
+
+    <button class="primary" id="startBtn">Lähtö! 🏁</button>
+  </section>
+
+  <!-- ===================== RACE ===================== -->
+  <section id="race" class="hidden">
+    <div class="track">
+      <div class="furlongRail" id="furlongRail"></div>
+      <div id="lanes"></div>
+    </div>
+
+    <div class="drawn">
+      <div class="dcard empty" id="dcard">?</div>
+      <div class="dtxt" id="dtxt">Nosta ensimmäinen kortti!</div>
+    </div>
+
+    <div class="controls">
+      <button class="primary" id="drawBtn">Nosta kortti</button>
+      <button class="ghost" id="newBtn">↻ Uudet ravit</button>
+    </div>
+
+    <ul class="msgs" id="msgs"></ul>
+  </section>
+</div>
+
+<!-- WINNER -->
+<div class="modal" id="modal">
+  <div class="modalCard">
+    <h2>🏆 Voittaja!</h2>
+    <div class="winSuit" id="winSuit"></div>
+    <div id="winName" style="color:var(--gold2); font-weight:700; margin-bottom:4px"></div>
+    <ul class="results" id="results"></ul>
+    <button class="primary" id="againBtn">Uudet ravit (samat joukkueet)</button>
+    <button class="ghost mini" id="editBtn" style="margin-top:10px; width:100%">Muokkaa joukkueita</button>
+  </div>
+</div>
+
+<script type="module">
+  const SUITS=[
+    {k:'S',s:'♠',c:'blk',name:'Pata'},
+    {k:'H',s:'♥',c:'red',name:'Hertta'},
+    {k:'D',s:'♦',c:'red',name:'Ruutu'},
+    {k:'C',s:'♣',c:'blk',name:'Risti'}
+  ];
+  const MAX_TEAMS = 4;
+  const suitOf = k => SUITS.find(x=>x.k===k);
+  const $ = id => document.getElementById(id);
+  const shuffle = a => { for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+  // Oikea pakka: ässä on hevonen (pois pakasta), joten jäljelle jää 12 korttia / maa = 52 − 4.
+  const RANKS=['2','3','4','5','6','7','8','9','10','J','Q','K'];
+  const fullDeck = suits => { const d=[]; suits.forEach(k=>RANKS.forEach(r=>d.push({r,k}))); return d; };
+
+  // ---- state ----
+  let state; // {setup:{track, bets[], pickSuit}, game:null|{...}}
+  function defaultState(){ return { setup:{ track:8, bets:[], pickSuit:'S' }, game:null }; }
+
+  const takenSuits = () => state.setup.bets.map(b=>b.suit);
+  const firstFree  = () => { const t=takenSuits(); const f=SUITS.find(su=>!t.includes(su.k)); return f?f.k:null; };
+
+  // ---------- SETUP RENDERING ----------
+  function buildTrackSeg(){
+    const seg=$('trackSeg'); seg.innerHTML='';
+    for(let n=7;n<=10;n++){
+      const b=document.createElement('button');
+      b.textContent=n; b.dataset.n=n;
+      if(n===state.setup.track) b.classList.add('sel');
+      b.onclick=()=>{ state.setup.track=n; buildTrackSeg(); save(); };
+      seg.appendChild(b);
+    }
+  }
+  function buildSuitPick(){
+    const taken=takenSuits();
+    if(!state.setup.pickSuit || taken.includes(state.setup.pickSuit)) state.setup.pickSuit=firstFree();
+    const box=$('betSuit'); box.innerHTML='';
+    SUITS.forEach(su=>{
+      const isTaken=taken.includes(su.k);
+      const b=document.createElement('button');
+      b.className='suitBtn '+su.c+(su.k===state.setup.pickSuit?' sel':'')+(isTaken?' taken':'');
+      b.textContent=su.s; b.title=su.name; b.disabled=isTaken;
+      if(!isTaken) b.onclick=()=>{ state.setup.pickSuit=su.k; buildSuitPick(); };
+      box.appendChild(b);
+    });
+  }
+  function renderBets(){
+    const ul=$('betList'); ul.innerHTML='';
+    state.setup.bets.forEach((bet,i)=>{
+      const su=suitOf(bet.suit);
+      const li=document.createElement('li');
+      li.innerHTML=`<span class="su ${su.c}">${su.s}</span>
+        <span class="nm">${bet.name||'Joukkue '+(i+1)}</span>
+        <span class="sp">${bet.sips} 🍺</span>
+        <button class="x" title="Poista">✕</button>`;
+      li.querySelector('.x').onclick=()=>{ state.setup.bets.splice(i,1); buildSuitPick(); renderBets(); save(); };
+      ul.appendChild(li);
+    });
+    updateSetupControls();
+  }
+  function updateSetupControls(){
+    const n=state.setup.bets.length;
+    $('addBet').disabled = n>=MAX_TEAMS || !firstFree();
+    $('startBtn').disabled = n<2;
+    $('startBtn').textContent = n<2 ? 'Lisää vähintään 2 joukkuetta' : 'Lähtö! 🏁';
+  }
+  function addBet(){
+    if(state.setup.bets.length>=MAX_TEAMS) return;
+    const suit=state.setup.pickSuit;
+    if(!suit || takenSuits().includes(suit)) return;
+    const name=$('betName').value.trim();
+    const sips=Math.max(1,Math.min(20, parseInt($('betSips').value)||1));
+    state.setup.bets.push({name, suit, sips});
+    $('betName').value='';
+    buildSuitPick(); renderBets(); save();
+  }
+
+  // ---------- GAME ----------
+  function rebuildDeck(g){
+    // Rakenna sama pakka uudestaan ja poista pöydällä olevat ratakortit — oikeat korttimäärät säilyvät.
+    const d=fullDeck(g.suits);
+    g.furlongs.forEach(f=>{ const i=d.findIndex(c=>c.r===f.r&&c.k===f.k); if(i>=0) d.splice(i,1); });
+    return shuffle(d);
+  }
+  function startRace(){
+    const K=state.setup.track;
+    const suits=[...new Set(state.setup.bets.map(b=>b.suit))]; // valitut maat = kisassa olevat hevoset
+    if(suits.length<2) return;
+    // oikea pakka: 12 korttia / kisassa oleva maa (52 − 4 ässää). Ratakortit nostetaan samasta pakasta.
+    const pool=shuffle(fullDeck(suits));
+    const furlongs=pool.slice(0,K);
+    const deck=pool.slice(K);
+    const pos={}; suits.forEach(k=>pos[k]=0);
+    state.game={
+      track:K, finish:K+1, suits,
+      pos, furlongs, revealed:0,
+      deck,
+      last:null, msgs:[], winner:null, results:null,
+      bets: state.setup.bets.map(b=>({...b}))
+    };
+    save(); showRace();
+  }
+  const minPos = g => Math.min(...g.suits.map(k=>g.pos[k]));
+
+  let busy=false;
+  function draw(){
+    const g=state.game;
+    if(busy || !g || g.winner) return;
+    busy=true;
+    if(g.deck.length===0) g.deck=rebuildDeck(g);
+    const c=g.deck.pop();
+    g.last=c; const k=c.k; g.pos[k]++;
+    const su=suitOf(k);
+    const nm=(g.bets.find(b=>b.suit===k)||{}).name;
+    g.msgs.push(`${c.r}${su.s} — ${su.name}${nm?' ('+nm+')':''} laukkaa eteenpäin → ruutu ${g.pos[k]}`);
+
+    if(g.pos[k] >= g.finish){
+      g.winner=k; resolveBets(g);
+      renderRace(); save();
+      setTimeout(showWinner, 650);
+      setTimeout(()=>busy=false,650);
+      return;
+    }
+    // ratakortit: avaudu kun KAIKKI kisassa olevat hevoset ovat ohittaneet seuraavan ratakortin
+    while(g.revealed < g.track && minPos(g) >= g.revealed+1){
+      const f=g.furlongs[g.revealed]; g.revealed++;
+      const fsu=suitOf(f.k);
+      if(g.pos[f.k]>0) g.pos[f.k]--;
+      g.msgs.push(`📂 Ratakortti ${g.revealed} (${f.r}${fsu.s}): ${fsu.name} perääntyy → ruutu ${g.pos[f.k]}`);
+    }
+    renderRace(); save();
+    setTimeout(()=>busy=false, 460);
+  }
+  function resolveBets(g){ g.results=g.bets.map(b=>({...b, won:b.suit===g.winner})); }
+
+  // ---------- RACE RENDER ----------
+  function renderFurlongs(){
+    const g=state.game, rail=$('furlongRail'); rail.innerHTML='';
+    for(let p=1;p<=g.track;p++){
+      const opened = p<=g.revealed;
+      const f=g.furlongs[p-1], su=suitOf(f.k);
+      const el=document.createElement('div');
+      el.className='furlong'+(opened?' open':'');
+      el.style.left=(p/g.finish*100)+'%';
+      el.innerHTML = opened
+        ? `<div class="suit ${su.c}">${su.s}</div><div class="lbl">${f.r} · −1</div><div class="pos">${p}</div>`
+        : `<div class="fb">?</div><div class="pos">${p}</div>`;
+      rail.appendChild(el);
+    }
+  }
+  function renderLanes(){
+    const g=state.game, box=$('lanes'); box.innerHTML='';
+    const nameBy={}; g.bets.forEach(b=>{ if(b.name) nameBy[b.suit]=b.name; });
+    g.suits.forEach(k=>{
+      const su=suitOf(k);
+      const caption=nameBy[k]||su.name;
+      const lane=document.createElement('div'); lane.className='lane';
+      const p=g.pos[k];
+      const leftPct=Math.max(0,Math.min(100, p/g.finish*100));
+      lane.innerHTML=`
+        <div class="who"><div class="tag ${su.c}">${su.s}</div><div class="nm" title="${caption}">${caption}</div></div>
+        <div class="rail">
+          <div class="finish">🏁</div>
+          <div class="horse" style="left:${leftPct}%">
+            <span class="emo">🐎</span><span class="badge ${su.c}">${su.s}</span>
+          </div>
+        </div>`;
+      box.appendChild(lane);
+    });
+  }
+  function renderDrawn(){
+    const g=state.game, dc=$('dcard'), dt=$('dtxt');
+    if(!g.last){ dc.className='dcard empty'; dc.textContent='?'; dt.innerHTML='Nosta ensimmäinen kortti!'; return; }
+    const su=suitOf(g.last.k);
+    dc.className='dcard'; dc.innerHTML=`<span class="dr ${su.c}">${g.last.r}</span><span class="ds ${su.c}">${su.s}</span>`;
+    dt.innerHTML=`Nostettiin <b>${g.last.r}${su.s} ${su.name}</b>`;
+  }
+  function renderMsgs(){
+    const g=state.game, ul=$('msgs'); ul.innerHTML='';
+    g.msgs.slice(-8).forEach(m=>{ const li=document.createElement('li'); li.innerHTML=m; ul.appendChild(li); });
+  }
+  function renderRace(){ renderFurlongs(); renderLanes(); renderDrawn(); renderMsgs(); }
+
+  function showWinner(){
+    const g=state.game, su=suitOf(g.winner);
+    $('winSuit').innerHTML=`<span class="${su.c}">${su.s}</span> 🐎`;
+    const wn=(g.bets.find(b=>b.suit===g.winner)||{}).name;
+    $('winName').textContent = wn ? `${wn} voitti! (${su.s} ${su.name})` : `${su.name} voitti!`;
+    const ul=$('results'); ul.innerHTML='';
+    g.results.forEach(r=>{
+      const rsu=suitOf(r.suit);
+      const li=document.createElement('li'); li.className=r.won?'win':'lose';
+      li.innerHTML=`<span class="su ${rsu.c}">${rsu.s}</span>
+        <span class="nm">${r.name||'Joukkue'}</span>
+        <span class="verdict">${r.won?'🏆 Voitto!':'🍺 Juo '+r.sips}</span>`;
+      ul.appendChild(li);
+    });
+    $('modal').classList.add('show');
+  }
+
+  // ---------- NAV ----------
+  function showSetup(){ $('setup').classList.remove('hidden'); $('race').classList.add('hidden'); $('modal').classList.remove('show'); }
+  function showRace(){ $('setup').classList.add('hidden'); $('race').classList.remove('hidden'); $('modal').classList.remove('show'); renderRace(); }
+
+  // ---------- EVENTS ----------
+  $('addBet').onclick=addBet;
+  $('betName').addEventListener('keydown',e=>{ if(e.key==='Enter') addBet(); });
+  $('startBtn').onclick=startRace;
+  $('drawBtn').onclick=draw;
+  $('newBtn').onclick=()=>{ state.game=null; save(); showSetup(); };
+  $('againBtn').onclick=()=>{ startRace(); };
+  $('editBtn').onclick=()=>{ state.game=null; save(); showSetup(); };
+
+  // ---------- BOOT ----------
+  function boot(d){
+    state = (d && d.setup) ? d : defaultState();
+    if(!state.setup) state.setup={track:8,bets:[],pickSuit:'S'};
+    // Yhteensopivuus vanhan tallennuksen kanssa (maa-merkkijono): hylkää kesken jäänyt vanha peli.
+    if(state.game){
+      const g=state.game, d0=g.deck&&g.deck[0], f0=g.furlongs&&g.furlongs[0];
+      if((d0!==undefined&&typeof d0!=='object')||(f0!==undefined&&typeof f0!=='object')) state.game=null;
+    }
+    buildTrackSeg(); buildSuitPick(); renderBets();
+    if(state.game && !state.game.winner){ showRace(); }
+    else if(state.game && state.game.winner){ showRace(); showWinner(); }
+    else { showSetup(); }
+  }
+  const hot=self.claude?.hot;
+  function save(){ hot?.snapshot(()=> state); }
+  if(hot?.ready){ hot.ready(boot); } else { boot(null); }
+</script>
+</body>
+</html>

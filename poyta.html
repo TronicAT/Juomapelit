@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pöytähaaste — Kysymykset & Tehtävät</title>
+<meta name="claude:search" content="Pöytähaaste on suomenkielinen istuma-juomapeli. Pelaaja nostaa napista kortin, joka on joko kysymys tai pieni tehtävä, jonka voi tehdä istualtaan pöydän ääressä. Voi valita kategorian: sekaisin, vain kysymykset tai vain tehtävät. Jos et halua vastata tai tehdä tehtävää, otat siemauksen. Sopii opiskelijoiden kotibileisiin.">
+<style>
+  :root{
+    --bg1:#111a2e; --bg2:#1c2a47; --accent:#4cc9f0; --accent2:#8be9fd;
+    --amber:#f4a259; --amber2:#ffcf8a; --card:#fdfcf7; --ink:#15202e; --muted:#9bb3d4; --line:rgba(76,201,240,.25);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(ellipse at top,var(--bg2),var(--bg1) 70%);
+    color:#fff; min-height:100dvh; display:flex; flex-direction:column; align-items:center;
+    padding:18px 16px 28px; overflow-x:hidden;
+  }
+  .back{position:fixed; top:12px; left:12px; color:var(--accent2); text-decoration:none; font-size:13px; font-weight:700; background:rgba(0,0,0,.35); padding:8px 12px; border-radius:10px; border:1px solid rgba(255,255,255,.15); z-index:20;}
+  h1{font-size:clamp(23px,6vw,34px); text-align:center; font-weight:800; letter-spacing:.5px;
+    background:linear-gradient(180deg,var(--accent2),var(--accent)); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .sub{color:var(--muted); font-size:13px; text-align:center; margin:4px 0 16px; line-height:1.5;}
+
+  .seg{display:flex; gap:8px; margin-bottom:18px; width:min(340px,90vw);}
+  .seg button{flex:1; padding:11px 0; border-radius:11px; border:2px solid var(--line); background:rgba(0,0,0,.2); color:#fff; font-weight:700; font-size:13px; cursor:pointer; transition:.15s;}
+  .seg button.sel{border-color:var(--accent); background:rgba(76,201,240,.16); color:var(--accent2); transform:translateY(-2px);}
+
+  .stage{perspective:1200px; width:min(330px,90vw); min-height:300px; margin-bottom:12px;}
+  .card{position:relative; width:100%; min-height:300px; border-radius:20px; transition:transform .25s ease, box-shadow .25s;
+    background:var(--card); color:var(--ink); box-shadow:0 18px 44px rgba(0,0,0,.45);
+    display:flex; flex-direction:column; padding:22px; cursor:pointer; border:3px solid #e6ddc4;}
+  .card.pop{transform:scale(.97);}
+  .badge{align-self:flex-start; font-size:12px; font-weight:800; letter-spacing:1px; text-transform:uppercase;
+    padding:6px 12px; border-radius:999px; color:#fff;}
+  .badge.q{background:linear-gradient(180deg,var(--accent),#2f9ec9);}
+  .badge.t{background:linear-gradient(180deg,var(--amber),#d9803f);}
+  .prompt{flex:1; display:flex; align-items:center; justify-content:center; text-align:center;
+    font-size:clamp(19px,5.2vw,26px); font-weight:700; line-height:1.35; padding:14px 2px; color:#1e2a3a;}
+  .cardfoot{text-align:center; font-size:12px; color:#6a788c;}
+  .start{color:#64798f; text-align:center; font-size:16px; margin:auto; padding:30px 10px; line-height:1.5;}
+
+  .controls{display:flex; gap:12px; width:min(330px,90vw);}
+  .primary{flex:1; font:inherit; font-weight:800; border:none; border-radius:14px; padding:16px; font-size:17px; cursor:pointer;
+    background:linear-gradient(180deg,var(--accent2),var(--accent)); color:#0c1a2a; box-shadow:0 6px 16px rgba(76,201,240,.3); transition:transform .1s;}
+  .primary:active{transform:translateY(2px);}
+
+  .count{margin-top:16px; font-size:12px; color:var(--muted); text-align:center;}
+  .foot{margin-top:10px; font-size:11px; color:var(--muted); text-align:center; line-height:1.5;}
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← Pelit</a>
+  <h1>🪑 Pöytähaaste</h1>
+  <p class="sub">Nosta kortti istualtaan: vastaa kysymykseen tai tee pieni tehtävä.<br>Et halua? Ota siemaus! 🍻</p>
+
+  <div class="seg" id="seg">
+    <button data-cat="mix" class="sel">🎲 Sekaisin</button>
+    <button data-cat="q">💬 Kysymys</button>
+    <button data-cat="t">🎭 Tehtävä</button>
+  </div>
+
+  <div class="stage">
+    <div class="card" id="card">
+      <div class="start" id="start">Valitse kategoria yltä ja paina<br><b>“Nosta kortti”</b> aloittaaksesi 🎉</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="primary" id="drawBtn">Nosta kortti</button>
+  </div>
+
+  <div class="count" id="count"></div>
+  <p class="foot">Pelataan myötäpäivään. Jos et suostu vastaamaan tai tekemään tehtävää,<br>otat sovitun määrän siemauksia. Pelatkaa fiksusti. 🧃</p>
+
+<script type="module">
+  const QUESTIONS = [
+    "Mikä on nolointa, mitä sinulle on tapahtunut tänä vuonna?",
+    "Kuka pöydässä selviäisi parhaiten autiolla saarella ja miksi?",
+    "Mikä on salainen lahjakkuutesi?",
+    "Jos saisit poistaa yhden oppiaineen ikuisesti, mikä se olisi?",
+    "Mikä on viimeisin asia, jonka googletit?",
+    "Kenelle pöydässä soittaisit hädän hetkellä?",
+    "Mikä on paras ruoka krapulaan?",
+    "Mikä on oudoin uni, jonka muistat?",
+    "Mitä tekisit ensimmäisenä, jos voittaisit miljoonan?",
+    "Mikä kappale on soittolistasi häpeällisin helmi?",
+    "Kuka pöydässä on todennäköisimmin kuuluisa joskus?",
+    "Mikä on huonoin neuvo, jonka olet koskaan saanut?",
+    "Mikä sovellus vie eniten ruutuaikaasi?",
+    "Mikä oli lapsuutesi lempipiirretty?",
+    "Jos olisit eläin, mikä olisit ja miksi?",
+    "Mikä tapa muissa ärsyttää sinua eniten?",
+    "Mikä on paras koskaan katsomasi elokuva?",
+    "Mitä et tekisi mistään hinnasta?",
+    "Kenellä pöydässä on paras pukeutumistyyli?",
+    "Mistä viimeksi nauroit niin, että vatsaan sattui?",
+    "Mikä on noloin tekstiviesti, jonka olet lähettänyt väärälle henkilölle?",
+    "Jos voisit vaihtaa elämää yhdeksi päiväksi kenen tahansa kanssa, kenen?",
+    "Mikä on lempikohtasi illan aikana tähän mennessä?",
+    "Mikä on turhin taito, jonka osaat?",
+    "Mikä on suurin pelkosi, jota et ole kertonut monelle?",
+    "Mistä asiasta olet eniten ylpeä itsessäsi?",
+    "Mikä on suurin virhe, jonka olet tehnyt — ja mitä opit siitä?",
+    "Kenelle olet velkaa anteeksipyynnön?",
+    "Mitä tekisit elämässäsi toisin, jos voisit?",
+    "Mikä on tärkein arvosi, josta et tingi?",
+    "Milloin viimeksi itkit ja miksi?",
+    "Mikä unelma sinulla on, jota et ole uskaltanut sanoa ääneen?",
+    "Kuka pöydässä on vaikuttanut elämääsi eniten?",
+    "Mitä toivot ihmisten muistavan sinusta?",
+    "Mikä on vaikein päätös, jonka olet joutunut tekemään?",
+    "Jos sinulla olisi vuosi elinaikaa, mitä tekisit?",
+    "Mistä asiasta kadut eniten?",
+    "Mikä on rohkein asia, jonka olet koskaan tehnyt?",
+    "Kumman valitsisit: lukea ajatuksia vai olla näkymätön?",
+    "Mikä on paras lomamuistosi?",
+    "Jos voisit matkustaa huomenna minne tahansa, minne menisit?",
+    "Mikä elokuva tai sarja sai sinut itkemään?",
+    "Mikä on noloin biisi, jota kuuntelet salaa?",
+    "Kumman valitsisit: ei koskaan enää kahvia vai ei koskaan enää somea?",
+    "Mikä on paras lahja, jonka olet saanut?",
+    "Mitä supervoimaa toivoisit eniten?",
+    "Mikä ruoka voisit syödä joka päivä kyllästymättä?",
+    "Kuka on roolimallisi?",
+    "Mitä pelkäsit hassusti lapsena?",
+    "Jos saisit syödä vain yhtä ruokaa loppuelämäsi, mikä se olisi?",
+    "Kumman valitsisit: aina 20 min myöhässä vai aina tunnin etuajassa?",
+    "Mikä on hulluin asia, jonka olet tehnyt hetken mielijohteesta?",
+    "Millaiset olisivat täydelliset treffit?",
+    "Kuka pöydässä on paras kokki?",
+    "Mikä on lempijuhlapyhäsi ja miksi?",
+    "Mikä on viimeisin ostos, jota kadut?",
+    "Kumman valitsisit: matka menneisyyteen vai tulevaisuuteen?",
+    "Mikä kappale laittaisi sinut tanssimaan juuri nyt?",
+    "Mikä on outoin ruokayhdistelmä, josta pidät?",
+    "Mikä on paras saamasi kohteliaisuus?",
+    "Jos saisit tavata kenet tahansa historian henkilön, kenet?",
+    "Minkä taidon haluaisit oppia, jos olisi aikaa?",
+    "Kumman valitsisit: voittaa aina riidat vai aina pelit?",
+    "Mikä on paras muistosi tästä porukasta?",
+    "Mitä sanoisit 10 vuotta nuoremmalle itsellesi?",
+    "Mikä on lempipaikkasi maailmassa?",
+    "Kumpi pelottaa enemmän: korkeus vai syvä vesi?",
+    "Jos elämäsi olisi elokuva, mikä olisi sen nimi?",
+    "Mitä et laittaisi pizzan päälle mistään hinnasta?",
+    "Kuka pöydässä nukahtaisi ensimmäisenä leffaillassa?",
+    "Mikä on paras keksimäsi tekosyy?",
+    "Jos sinulla olisi oma baari, mikä sen nimi olisi?",
+    "Mikä on sinulle suurin “red flag” treffeillä?",
+    "Mikä on paras asia, joka sinulle tapahtui tällä viikolla?",
+    "Kumman valitsisit: lukea kirja vai katsoa siitä tehty elokuva?",
+    "Mikä on lempisanasi suomen kielessä?",
+    "Mikä on hassuin lempinimi, joka sinulla on ollut?",
+    "Jos voisit olla taitava yhdessä lajissa, mikä se olisi?",
+    "Mikä tekee sinut aidosti onnelliseksi?",
+    "Mistä haaveilit ammatiksesi lapsena?",
+    "Kuka todennäköisimmin myöhästyy omista häistään?",
+    "Kuka todennäköisimmin tulee kuuluisaksi?",
+    "Kuka todennäköisimmin unohtaa puhelimensa baariin?",
+    "Kuka todennäköisimmin itkee elokuvan aikana?",
+    "Kuka todennäköisimmin lähtisi reissuun hetken varoitusajalla?",
+    "Kuka todennäköisimmin nukahtaa ensimmäisenä bileissä?",
+    "Kuka todennäköisimmin perustaa oman yrityksen?",
+    "Kuka todennäköisimmin eksyy vieraassa kaupungissa?",
+    "Kuka todennäköisimmin syö viimeisen palan kysymättä?",
+    "Kuka todennäköisimmin voittaisi tietokilpailun?",
+    "Kuka todennäköisimmin laulaa karaokea selvin päin?",
+    "Kuka todennäköisimmin pelastaisi sinut pulasta keskellä yötä?",
+    "Kuka todennäköisimmin kokeilisi oudointa ruokaa?",
+    "Kuka todennäköisimmin puhuu eniten tänä iltana?",
+    "Kuka todennäköisimmin jää eläkkeellä seikkailemaan maailmalle?",
+    "Kuka todennäköisimmin adoptoisi viisi koiraa?",
+    "Kuka todennäköisimmin suuttuu lautapelistä?",
+    "Kuka todennäköisimmin antaa parhaat neuvot?",
+    "Kuka todennäköisimmin unohtaa, mihin jätti autonsa?",
+    "Osoittakaa: kuka on pöydän hauskin?",
+    "Osoittakaa: kuka tuo aina hyvän tunnelman?",
+    "Osoittakaa: kenellä on paras nauru?",
+    "Osoittakaa: kuka on luotettavin kriisissä?",
+    "Osoittakaa: kuka tarvitsee seuraavan siemauksen eniten (hän juo)?",
+    "Äänestäkää: kuka olisi paras bilejärjestäjä?",
+    "Äänestäkää: kuka selviäisi pisimpään kauhuelokuvassa?",
+    "Mikä on paras yhteinen muistomme tästä porukasta?",
+    "Mikä on hauskin juttu, joka meille on sattunut yhdessä?",
+    "Mikä kappale on “meidän porukan” biisi?",
+    "Mihin tämä porukka pitäisi viedä yhteiselle reissulle?",
+    "Mikä olisi täydellinen yhteinen harrastus meille?",
+    "Keksikää yhdessä nimi tälle illalle.",
+    "Mikä sisäpiirivitsi kuvaa tätä porukkaa parhaiten?",
+    "Kuka pöydässä tuntee sinut parhaiten — testatkaa!",
+    "Mikä on paras koskaan saamasi tekstiviesti?",
+    "Minkä sovelluksen poistaisit ensimmäisenä puhelimestasi?",
+    "Mikä on lempivuodenaikasi ja miksi?",
+    "Mitä tekisit täydellisellä vapaapäivällä?",
+    "Mikä on mielestäsi paras keksintö ikinä?",
+    "Kahvi vai tee — ja miksi?",
+    "Mikä on sinulle pieni arjen ilo?",
+    "Mikä biisi ei koskaan vanhene?",
+    "Mikä hauska leffa pitää aina katsoa uudestaan?",
+    "Mikä on paras tapa viettää sunnuntai?"
+  ];
+  const TASKS = [
+    "Puhu seuraavat 2 kierrosta vain kuiskaten.",
+    "Tee 10 sekunnin hidastettu liike kuin elokuvassa.",
+    "Matki jotakuta pöydässä — muut arvaavat kenet.",
+    "Luettele aakkoset takaperin (Ö–A). Mokaat → siemaus.",
+    "Puhu teeskennellyllä aksentilla seuraavaan vuoroosi asti.",
+    "Kehu jokaista pöydässä yhdellä lauseella.",
+    "Pidä leveä hymy, kunnes vuorosi tulee uudestaan.",
+    "Tee lempibiisistäsi 10 sekunnin hyräily — muut arvaavat.",
+    "Keksi uusi sääntö, joka on voimassa 2 kierrosta.",
+    "Puhu itsestäsi kolmannessa persoonassa seuraavaan vuoroosi.",
+    "Älä näytä hampaita puhuessasi koko seuraavan kierroksen.",
+    "Anna oikealla puolellasi istuvalle lempinimi loppuillaksi.",
+    "Rummuta pöytää 10 sekuntia — muut taputtavat tahtiin.",
+    "Kerro vitsi. Jos kukaan ei naura → siemaus.",
+    "Esitä pelkällä ilmeellä tunne — muut arvaavat mikä.",
+    "Pidä käsi ylhäällä, kunnes joku muu nostaa kortin.",
+    "Puhu 30 sekuntia käyttämättä sanoja “ja”, “niin” ja “tota”.",
+    "Vaihda paikkaa vasemmalla istuvan kanssa.",
+    "Jäädy patsaaksi 10 sekunniksi parhaaseen poseeraukseen.",
+    "Sano jokaisen pöydässä olevan nimi takaperin.",
+    "Tee vakuuttava mainos lähimmästä esineestä (15 s).",
+    "Hymyile ja tuijota valitsemaasi pelaajaa, kunnes hän nauraa.",
+    "Lausu seuraava lauseesi laulaen.",
+    "Taputa rytmi, jonka muiden pitää toistaa.",
+    "Ota rento kulaus juomaasi.",
+    "Sano “kippis” ja kilistä lähimmän kanssa.",
+    "Hymyile leveästi 5 sekuntia.",
+    "Kerro yksi hyvä asia tästä päivästä.",
+    "Osoita pöydän hauskinta tyyppiä.",
+    "Venytä kädet ylös ja haukottele.",
+    "Anna vieruskaverillesi vilpitön kohteliaisuus.",
+    "Valitse, kuka nostaa seuraavan kortin.",
+    "Nyökkää tyylikkäästi jokaiselle pöydässä.",
+    "Anna ylävitonen oikealla istuvalle.",
+    "Kerro lempivärisi ja miksi se on suosikkisi.",
+    "Näytä peukkua ja pidä se 5 sekuntia.",
+    "Sano koko pöydälle: “te olette mahtavia”.",
+    "Tee rento aaltoliike kädelläsi muille.",
+    "Toivota pöydälle hyvää yötä unisella äänellä.",
+    "Teeskentele juovasi teetä hienostuneesti.",
+    "Aloita tarina sanoilla “Olipa kerran…” (yksi lause riittää).",
+    "Laula “Paljon onnea” kuiskaten.",
+    "Tee kolme erilaista kasvoilmetta peräkkäin.",
+    "Imitoi jotain eläintä äänellä — muut arvaavat.",
+    "Taputa itseäsi selkään hyvin tehdystä työstä.",
+    "Sano seuraava lauseesi todella hitaasti.",
+    "Ole uutistenlukija 10 sekuntia.",
+    "Sano kolme sanaa, jotka kuvaavat iltaa.",
+    "Tee sydän sormillasi lähimmälle.",
+    "Kehu pöydän juomavalintoja.",
+    "Laske kolmesta nollaan ja osoita jotakuta.",
+    "Teeskentele ottavasi selfie koko pöydästä.",
+    "Sano jokin sana murteella.",
+    "Pidä pieni tauko ja juo lasi vettä.",
+    "Näytä tämänhetkinen fiiliksesi pelkällä ilmeellä.",
+    "Keksi uusi tervehdys ja opeta se pöydälle.",
+    "Anna itsellesi raikuvat aplodit.",
+    "Tee pieni kumarrus yleisölle.",
+    "Sano “skål” ja kilistä lähimmän kanssa.",
+    "Sano naapurillesi jokin ystävällinen sana.",
+    "Soita ilmakitaraa 5 sekuntia.",
+    "Kerro, mikä on paras asia juuri tässä hetkessä.",
+    "Esitä huomisen sääennuste osoittaen ikkunaan.",
+    "Tee kolme nopeaa taputusta ja huuda “jee”.",
+    "Anna juomallesi lempinimi.",
+    "Pyydä vieruskaveriltasi ylävitonen.",
+    "Laula aakkosten viisi ensimmäistä kirjainta.",
+    "Haukottele todella isosti ja venyttele.",
+    "Kerro vitsin alku ja anna naapurin keksiä loppu.",
+    "Esitä “ajattelija”-patsas 5 sekuntia.",
+    "Kiitä jokaista pöydässä tästä illasta.",
+    "Laita kädet puuskaan ja näytä tyytyväiseltä pomolta.",
+    "Teeskentele puhuvasi puhelimessa tärkeästä asiasta.",
+    "Nosta juomasi ja pidä yhden lauseen maljapuhe.",
+    "Sano kolme asiaa, joista olet kiitollinen.",
+    "Rummuta pöytään nopea soolo 5 sekuntia.",
+    "Osoita jotakuta ja sano hänestä yksi hyvä asia.",
+    "Puhu seuraava lause robotin äänellä.",
+    "Vilkuta kaikille kuin kuningatar paraatista.",
+    "Hymyile ja sano “kippis” jokaiselle vuorotellen."
+  ];
+
+  const START = { cat:'mix', last:null, recent:[] };
+  let state;
+  const $ = id => document.getElementById(id);
+
+  function setCat(cat){
+    state.cat=cat;
+    [...$('seg').children].forEach(b=>b.classList.toggle('sel', b.dataset.cat===cat));
+    save();
+  }
+  function pick(type){
+    const list = type==='q' ? QUESTIONS : TASKS;
+    const key = t => type+':'+t;
+    let choices = list.filter(t=>!state.recent.includes(key(t)));
+    if(choices.length===0) choices = list;           // kaikki käyty → nollaa kierto
+    const text = choices[Math.floor(Math.random()*choices.length)];
+    state.recent.push(key(text));
+    if(state.recent.length>8) state.recent.shift();  // vältä toistoa
+    return {type, text};
+  }
+  function draw(){
+    const type = state.cat==='mix' ? (Math.random()<0.5?'q':'t') : state.cat;
+    state.last = pick(type);
+    render(true);
+    save();
+  }
+  function render(animate){
+    const card=$('card');
+    const c=state.last;
+    if(!c){
+      card.innerHTML = `<div class="start" id="start">Valitse kategoria yltä ja paina<br><b>“Nosta kortti”</b> aloittaaksesi 🎉</div>`;
+      $('count').textContent='';
+      return;
+    }
+    const isQ = c.type==='q';
+    card.innerHTML = `
+      <div class="badge ${isQ?'q':'t'}">${isQ?'💬 Kysymys':'🎭 Tehtävä'}</div>
+      <div class="prompt">${c.text}</div>
+      <div class="cardfoot">${isQ?'Vastaa rehellisesti — tai siemaus':'Tee se — tai siemaus'}</div>`;
+    $('count').textContent = `Kysymyksiä ${QUESTIONS.length} · Tehtäviä ${TASKS.length}`;
+    if(animate){ card.classList.add('pop'); setTimeout(()=>card.classList.remove('pop'),150); }
+  }
+
+  // events
+  $('seg').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) setCat(b.dataset.cat); });
+  $('drawBtn').addEventListener('click', draw);
+  $('card').addEventListener('click', ()=>{ if(state.last) draw(); });
+
+  // boot + persistence
+  function boot(d){
+    state = (d && d.cat) ? d : {...START, recent:[]};
+    if(!Array.isArray(state.recent)) state.recent=[];
+    setCat(state.cat||'mix');
+    render(false);
+  }
+  const hot=self.claude?.hot;
+  function save(){ hot?.snapshot(()=> state); }
+  if(hot?.ready){ hot.ready(boot); } else { boot(null); }
+</script>
+</body>
+</html>
